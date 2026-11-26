@@ -12,22 +12,8 @@ static auto       g_t0      = std::chrono::steady_clock::now();
 // rysuje strzałkę (trójkąt) w pozycji (x,y) skierowaną wzdłuż (vx,vy)
 static void draw_arrow(float x, float y, float vx, float vy)
 {
-    float angle = atan2f(vy, vx);
-    float len   = 6.0f;
-    float width = 2.5f;
-
-    float tx = x + cosf(angle) * len;
-    float ty = y + sinf(angle) * len;
-    float lx = x + cosf(angle + 2.4f) * width;
-    float ly = y + sinf(angle + 2.4f) * width;
-    float rx = x + cosf(angle - 2.4f) * width;
-    float ry = y + sinf(angle - 2.4f) * width;
-
-    glBegin(GL_TRIANGLES);
-        glVertex2f(tx, ty);
-        glVertex2f(lx, ly);
-        glVertex2f(rx, ry);
-    glEnd();
+    // TODO: obliczyć kąt przez atan2f(vy, vx)
+    // TODO: wyznaczyć 3 wierzchołki trójkąta i narysować przez glVertex2f
 }
 
 void render_init(int argc, char** argv, int win_w, int win_h)
