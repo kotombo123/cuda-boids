@@ -4,16 +4,30 @@
 #include <chrono>
 #include <cstdio>
 
-static SimParams* g_params  = nullptr;
-static float      g_fps     = 0.0f;
-static int        g_frames  = 0;
-static auto       g_t0      = std::chrono::steady_clock::now();
+static SimParams* g_params = nullptr;
+static float      g_fps    = 0.0f;
+static int        g_frames = 0;
+static auto       g_t0     = std::chrono::steady_clock::now();
 
-// rysuje strzałkę (trójkąt) w pozycji (x,y) skierowaną wzdłuż (vx,vy)
+// rysuje trójkąt w pozycji (x,y) skierowany wzdłuż (vx,vy)
 static void draw_arrow(float x, float y, float vx, float vy)
 {
-    // TODO: obliczyć kąt przez atan2f(vy, vx)
-    // TODO: wyznaczyć 3 wierzchołki trójkąta i narysować przez glVertex2f
+    float angle = atan2f(vy, vx);
+    float len   = 6.0f;
+    float width = 2.5f;
+
+    float tx = x + cosf(angle) * len;
+    float ty = y + sinf(angle) * len;
+    float lx = x + cosf(angle + 2.4f) * width;
+    float ly = y + sinf(angle + 2.4f) * width;
+    float rx = x + cosf(angle - 2.4f) * width;
+    float ry = y + sinf(angle - 2.4f) * width;
+
+    glBegin(GL_TRIANGLES);
+        glVertex2f(tx, ty);
+        glVertex2f(lx, ly);
+        glVertex2f(rx, ry);
+    glEnd();
 }
 
 void render_init(int argc, char** argv, int win_w, int win_h)
@@ -22,6 +36,7 @@ void render_init(int argc, char** argv, int win_w, int win_h)
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
     glutInitWindowSize(win_w, win_h);
     glutCreateWindow("Boids CUDA");
+
     glClearColor(0.05f, 0.05f, 0.15f, 1.0f);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -33,15 +48,16 @@ void render_init(int argc, char** argv, int win_w, int win_h)
 void render_frame(const FishSoA* h)
 {
     glClear(GL_COLOR_BUFFER_BIT);
+    glColor3f(0.2f, 0.8f, 1.0f);
 
     for (int i = 0; i < NUM_FISH; i++)
         draw_arrow(h->x[i], h->y[i], h->vx[i], h->vy[i]);
 
     glutSwapBuffers();
 
-    // pomiar FPS
+    // pomiar FPS co sekundę
     g_frames++;
-    auto now     = std::chrono::steady_clock::now();
+    auto  now     = std::chrono::steady_clock::now();
     float elapsed = std::chrono::duration<float>(now - g_t0).count();
     if (elapsed >= 1.0f) {
         g_fps    = g_frames / elapsed;
@@ -54,7 +70,6 @@ void render_frame(const FishSoA* h)
 static void key_cb(unsigned char key, int, int)
 {
     if (!g_params) return;
-    // klawisze zmieniają wagi reguł boids bez restartu programu
     switch (key) {
         case ' ': g_params->paused            = !g_params->paused;  break;
         case 's': g_params->separationWeight -= 0.1f;               break;

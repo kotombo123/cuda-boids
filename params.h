@@ -1,32 +1,42 @@
 #pragma once
 
-// liczba ryb ustalana przy starcie, niezmienna w trakcie symulacji
-#define NUM_FISH 10000
+#define NUM_FISH  10000
+#define WORLD_W   2000.0f
+#define WORLD_H   2000.0f
 
-// rozmiary świata 2D
-#define WORLD_W 2000.0f
-#define WORLD_H 2000.0f
+// rozmiar komórki siatki >= największy promień (kohezja domyślnie 75)
+#define GRID_CELL_SIZE 100.0f
+#define GRID_COLS      ((int)(WORLD_W / GRID_CELL_SIZE))   // 20
+#define GRID_ROWS      ((int)(WORLD_H / GRID_CELL_SIZE))   // 20
+#define NUM_CELLS      (GRID_COLS * GRID_ROWS)             // 400
 
-// parametry algorytmu boids, modyfikowalne w trakcie działania programu
 struct SimParams {
-    float separationRadius;
-    float alignmentRadius;
-    float cohesionRadius;
+    float separationRadius = 25.0f;
+    float alignmentRadius  = 50.0f;
+    float cohesionRadius   = 75.0f;
 
-    float separationWeight;
-    float alignmentWeight;
-    float cohesionWeight;
+    float separationWeight = 1.5f;
+    float alignmentWeight  = 1.0f;
+    float cohesionWeight   = 1.0f;
 
-    float maxSpeed;
-    float maxForce;
+    float maxSpeed = 4.0f;
+    float maxForce = 0.1f;
 
-    bool paused;
+    bool paused = false;
 };
 
-// dane ryb w układzie SoA (Structure of Arrays) - wymagane, AoS daje -10%
+// dane ryb w układzie SoA
 struct FishSoA {
     float* x;
     float* y;
     float* vx;
     float* vy;
+};
+
+// dodatkowe tablice GPU do spatial hash
+struct GridData {
+    int* cell_ids;    // numer komórki dla każdej ryby (posortowany)
+    int* fish_ids;    // indeks ryby (posortowany razem z cell_ids)
+    int* cell_start;  // gdzie zaczyna się komórka N w posortowanej liście
+    int* cell_end;    // gdzie kończy się komórka N
 };
