@@ -4,10 +4,8 @@
 #include <thrust/device_ptr.h>
 #include <cstdio>
 
-// ----------------------------------------------------------------
 // KERNEL 1: przypisanie każdej ryby do komórki siatki
 // wynik: cell_ids[i] = numer komórki ryby i, fish_ids[i] = i
-// ----------------------------------------------------------------
 __global__ void assign_cells_kernel(
     const float* x, const float* y, int n,
     int* cell_ids, int* fish_ids)
@@ -24,11 +22,9 @@ __global__ void assign_cells_kernel(
     fish_ids[i] = i;
 }
 
-// ----------------------------------------------------------------
 // KERNEL 2: budowanie tablic cell_start i cell_end
 // wywołujemy po thrust::sort_by_key na (cell_ids, fish_ids)
 // cell_start[c] = pierwszy indeks ryby z komórki c w posortowanej liście
-// ----------------------------------------------------------------
 __global__ void build_cell_starts_kernel(
     const int* sorted_cell_ids, int n,
     int* cell_start, int* cell_end)
@@ -44,11 +40,9 @@ __global__ void build_cell_starts_kernel(
         cell_end[cell] = i + 1;
 }
 
-// ----------------------------------------------------------------
 // KERNEL 3: główna symulacja boids z użyciem siatki
 // każdy wątek obsługuje jedną rybę, sprawdza tylko 9 komórek (3x3)
 // złożoność: O(N * k), gdzie k = średnia liczba ryb w 9 komórkach
-// ----------------------------------------------------------------
 __global__ void boids_kernel(
     float* x, float* y, float* vx, float* vy, int n,
     const int* sorted_fish_ids,
@@ -71,7 +65,6 @@ __global__ void boids_kernel(
     cx = max(0, min(cx, GRID_COLS - 1));
     cy = max(0, min(cy, GRID_ROWS - 1));
 
-    // przeglądamy tylko 3x3 sąsiednie komórki zamiast wszystkich N ryb
     for (int dy = -1; dy <= 1; dy++) {
         for (int dx = -1; dx <= 1; dx++) {
             int nx = cx + dx;
@@ -143,9 +136,6 @@ __global__ void boids_kernel(
     vy[i] = pvy;
 }
 
-// ----------------------------------------------------------------
-// Funkcje pomocnicze - zarządzanie pamięcią
-// ----------------------------------------------------------------
 
 void gpu_alloc(FishSoA* d, GridData* g)
 {
@@ -196,22 +186,22 @@ void gpu_step(FishSoA* d, GridData* g, const SimParams& p)
     int threads = 256;
     int blocks  = (NUM_FISH + threads - 1) / threads;
 
-    // KROK 1: przypisz ryby do komórek
+    //Przypisujemy ryby do komórek
     assign_cells_kernel<<<blocks, threads>>>(
         d->x, d->y, NUM_FISH, g->cell_ids, g->fish_ids);
 
-    // KROK 2: posortuj pary (cell_id, fish_id) po cell_id przez thrust
+    //Sortujemy pary (cell_id, fish_id) po cell_id przez thrust
     thrust::device_ptr<int> d_cells(g->cell_ids);
     thrust::device_ptr<int> d_fish(g->fish_ids);
     thrust::sort_by_key(d_cells, d_cells + NUM_FISH, d_fish);
 
-    // KROK 3: zresetuj cell_start/end i zbuduj tablice startów
+    // Resetujemy cell_start/end i budujemy tablice startów
     cudaMemset(g->cell_start, -1, NUM_CELLS * sizeof(int));
     cudaMemset(g->cell_end,    0, NUM_CELLS * sizeof(int));
     build_cell_starts_kernel<<<blocks, threads>>>(
         g->cell_ids, NUM_FISH, g->cell_start, g->cell_end);
 
-    // KROK 4: główna symulacja boids
+    //Główna symulacja boids
     boids_kernel<<<blocks, threads>>>(
         d->x, d->y, d->vx, d->vy, NUM_FISH,
         g->fish_ids, g->cell_start, g->cell_end, p);

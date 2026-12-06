@@ -3,12 +3,10 @@
 #define NUM_FISH  10000
 #define WORLD_W   2000.0f
 #define WORLD_H   2000.0f
-
-// rozmiar komórki siatki >= największy promień (kohezja domyślnie 75)
 #define GRID_CELL_SIZE 100.0f
-#define GRID_COLS      ((int)(WORLD_W / GRID_CELL_SIZE))   // 20
-#define GRID_ROWS      ((int)(WORLD_H / GRID_CELL_SIZE))   // 20
-#define NUM_CELLS      (GRID_COLS * GRID_ROWS)             // 400
+#define GRID_COLS      ((int)(WORLD_W / GRID_CELL_SIZE))   
+#define GRID_ROWS      ((int)(WORLD_H / GRID_CELL_SIZE))   
+#define NUM_CELLS      (GRID_COLS * GRID_ROWS)             
 
 struct SimParams {
     float separationRadius = 25.0f;
@@ -33,7 +31,7 @@ struct FishSoA {
     float* vy;
 };
 
-// dodatkowe tablice GPU do spatial hash
+
 struct GridData {
     int* cell_ids;    // numer komórki dla każdej ryby (posortowany)
     int* fish_ids;    // indeks ryby (posortowany razem z cell_ids)

@@ -19,7 +19,7 @@ static FishSoA h_fish { h_x, h_y, h_vx, h_vy };
 static FishSoA  d_fish;
 static GridData d_grid;
 
-// parametry symulacji - modyfikowane przez klawiaturę
+// parametry symulacji 
 static SimParams params;
 
 // losowe rozmieszczenie ryb
@@ -55,27 +55,27 @@ static void display() { render_frame(&h_fish); }
 
 int main(int argc, char** argv)
 {
-    // 1. pomiar generowania danych
+    //pomiar generowania danych
     auto t0 = Clock::now();
     init_fish();
     printf("[CZAS] generowanie danych:  %.2f ms\n", Ms(Clock::now() - t0).count());
 
-    // 2. alokacja GPU i pomiar kopiowania CPU -> GPU
+    //alokacja GPU i pomiar kopiowania CPU -> GPU
     gpu_alloc(&d_fish, &d_grid);
     t0 = Clock::now();
     gpu_upload(&h_fish, &d_fish);
     printf("[CZAS] kopiowanie CPU->GPU: %.2f ms\n", Ms(Clock::now() - t0).count());
 
-    // 3. pomiar jednego kroku CPU (wersja referencyjna O(N^2))
+    //pomiar jednego kroku CPU (wersja referencyjna O(N^2))
     t0 = Clock::now();
     cpu_step(&h_fish, params);
     printf("[CZAS] krok CPU (%d ryb):  %.2f ms\n", NUM_FISH, Ms(Clock::now() - t0).count());
 
-    // przywrócenie danych po cpu_step
+    //przywrócenie danych po cpu_step
     init_fish();
     gpu_upload(&h_fish, &d_fish);
 
-    // 4. rendering i pętla główna
+    // rendering i pętla główna
     render_init(argc, argv, 900, 900);
     render_set_key_callback(&params);
     glutIdleFunc(idle);

@@ -55,7 +55,7 @@ void render_frame(const FishSoA* h)
 
     glutSwapBuffers();
 
-    // pomiar FPS co sekundę
+    // pomiar FPS
     g_frames++;
     auto  now     = std::chrono::steady_clock::now();
     float elapsed = std::chrono::duration<float>(now - g_t0).count();
