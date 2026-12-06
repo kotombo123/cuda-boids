@@ -10,38 +10,29 @@
 #include <chrono>
 #include <vector>
 
-// definicja zmiennej globalnej zadeklarowanej w params.h
 int g_num_fish = NUM_FISH_DEFAULT;
 
-// ---------- dane hosta (alokowane po ustaleniu g_num_fish) ----------
 static std::vector<float> h_x, h_y, h_vx, h_vy;
 static std::vector<int>   h_type;
-static FishSoA h_fish;  // wskaźniki ustawiane w main()
+static FishSoA h_fish;
 
-// ---------- parametry symulacji (osobne dla każdego rodzaju) ----------
+// Parametry zachowania dla każdego rodzaju ryb: sep/ali/coh promienie, sep/ali/coh wagi, maxSpeed, maxForce.
 static SimParams g_params[NUM_FISH_TYPES] = {
-    // typ 0 — małe/szybkie, ścisłe roje
-    { /*sep*/ 20.0f, /*ali*/ 40.0f, /*coh*/ 60.0f,
-      /*sw*/  2.0f,  /*aw*/  1.2f,  /*cw*/  0.8f,
-      /*maxSpd*/ 5.5f, /*maxF*/ 0.15f },
-    // typ 1 — średnie/zrównoważone (domyślne boids)
-    { /*sep*/ 25.0f, /*ali*/ 50.0f, /*coh*/ 75.0f,
-      /*sw*/  1.5f,  /*aw*/  1.0f,  /*cw*/  1.0f,
-      /*maxSpd*/ 4.0f, /*maxF*/ 0.10f },
-    // typ 2 — duże/wolne, luźne formacje
-    { /*sep*/ 35.0f, /*ali*/ 70.0f, /*coh*/ 100.0f,
-      /*sw*/  1.0f,  /*aw*/  0.8f,  /*cw*/  1.2f,
-      /*maxSpd*/ 2.5f, /*maxF*/ 0.07f },
+    // typ 0 — małe/szybkie: ciasne roje, duża separacja
+    { 20.0f, 40.0f,  60.0f, 2.0f, 1.2f, 0.8f, 5.5f, 0.15f },
+    // typ 1 — średnie: zrównoważone zachowanie
+    { 25.0f, 50.0f,  75.0f, 1.5f, 1.0f, 1.0f, 4.0f, 0.10f },
+    // typ 2 — duże/wolne: luźne formacje, większe promienie
+    { 35.0f, 70.0f, 100.0f, 1.0f, 0.8f, 1.2f, 2.5f, 0.07f },
 };
 
 static bool g_paused        = false;
 static int  g_selected_type = 0;
 
-// ---------- dane GPU ----------
 static FishSoA  d_fish;
 static GridData d_grid;
 
-// ---------- inicjalizacja ryb ----------
+// Losowo rozmieszcza ryby po świecie i równomiernie rozdziela je między typy.
 static void init_fish()
 {
     for (int i = 0; i < g_num_fish; i++) {
@@ -54,7 +45,6 @@ static void init_fish()
     }
 }
 
-// ---------- GLUT callbacks ----------
 static void display_cb()
 {
     gpu_download(&d_fish, &h_fish);
@@ -68,7 +58,6 @@ static void idle_cb()
     glutPostRedisplay();
 }
 
-// ---------- main ----------
 int main(int argc, char** argv)
 {
     if (argc >= 2) {
@@ -83,7 +72,6 @@ int main(int argc, char** argv)
 
     printf("Liczba ryb: %d\n", g_num_fish);
 
-    // alokacja buforów hosta
     h_x.resize(g_num_fish);
     h_y.resize(g_num_fish);
     h_vx.resize(g_num_fish);
@@ -97,27 +85,22 @@ int main(int argc, char** argv)
     gpu_alloc(&d_fish, &d_grid);
     gpu_upload(&h_fish, &d_fish);
 
-    // benchmark CPU (1 krok)
     {
         auto t0 = std::chrono::steady_clock::now();
         cpu_step(&h_fish, g_params);
         auto t1 = std::chrono::steady_clock::now();
-        float ms = std::chrono::duration<float, std::milli>(t1 - t0).count();
-        printf("CPU krok: %.1f ms\n", ms);
+        printf("CPU krok: %.1f ms\n", std::chrono::duration<float, std::milli>(t1 - t0).count());
     }
 
-    // przywróć oryginalne dane i wyślij na GPU
     init_fish();
     gpu_upload(&h_fish, &d_fish);
 
-    // benchmark GPU (1 krok)
     {
         auto t0 = std::chrono::steady_clock::now();
         gpu_step(&d_fish, &d_grid, g_params);
         cudaDeviceSynchronize();
         auto t1 = std::chrono::steady_clock::now();
-        float ms = std::chrono::duration<float, std::milli>(t1 - t0).count();
-        printf("GPU krok: %.1f ms\n", ms);
+        printf("GPU krok: %.1f ms\n", std::chrono::duration<float, std::milli>(t1 - t0).count());
     }
 
     init_fish();

@@ -3,8 +3,7 @@
 #include <cstring>
 #include <vector>
 
-// sekwencyjna wersja CPU O(N^2) — te same reguły co GPU
-// ryby grupują się TYLKO z własnym rodzajem
+// Referencyjna implementacja CPU O(N^2); ryby grupują się tylko z własnym rodzajem.
 void cpu_step(FishSoA* f, const SimParams* params)
 {
     int n = g_num_fish;
@@ -23,7 +22,6 @@ void cpu_step(FishSoA* f, const SimParams* params)
 
         for (int j = 0; j < n; j++) {
             if (j == i) continue;
-            // pomijamy ryby innego rodzaju
             if (f->type[j] != ti) continue;
 
             float dx = f->x[j] - px;

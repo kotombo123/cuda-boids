@@ -4,7 +4,7 @@
 #include <thrust/device_ptr.h>
 #include <cstdio>
 
-// KERNEL 1: przypisanie każdej ryby do komórki siatki
+// Przypisuje każdą rybę do komórki siatki.
 __global__ void assign_cells_kernel(
     const float* x, const float* y, int n,
     int* cell_ids, int* fish_ids)
@@ -21,7 +21,7 @@ __global__ void assign_cells_kernel(
     fish_ids[i] = i;
 }
 
-// KERNEL 2: budowanie tablic cell_start i cell_end
+// Buduje tablice cell_start i cell_end na podstawie posortowanych cell_ids.
 __global__ void build_cell_starts_kernel(
     const int* sorted_cell_ids, int n,
     int* cell_start, int* cell_end)
@@ -37,9 +37,7 @@ __global__ void build_cell_starts_kernel(
         cell_end[cell] = i + 1;
 }
 
-// KERNEL 3: główna symulacja boids z siatką i obsługą rodzajów ryb
-// każdy wątek obsługuje jedną rybę, sprawdza 9 sąsiednich komórek (3x3)
-// ryba uwzględnia jako sąsiadów TYLKO ryby tego samego rodzaju
+// Główna symulacja: każdy wątek to jedna ryba, sprawdza 9 sąsiednich komórek, uwzględnia tylko ryby tego samego rodzaju.
 __global__ void boids_kernel(
     float* x, float* y, float* vx, float* vy,
     const int* type, int n,
@@ -50,7 +48,6 @@ __global__ void boids_kernel(
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
 
-    // wybierz parametry dla swojego rodzaju
     int t = type[i];
     SimParams p = (t == 0) ? p0 : ((t == 1) ? p1 : p2);
 
@@ -81,7 +78,6 @@ __global__ void boids_kernel(
             for (int idx = start; idx < end; idx++) {
                 int j = sorted_fish_ids[idx];
                 if (j == i) continue;
-                // uwzględniamy tylko ryby tego samego rodzaju
                 if (type[j] != t) continue;
 
                 float ddx = x[j] - px;
@@ -134,8 +130,6 @@ __global__ void boids_kernel(
     vy[i] = pvy;
 }
 
-// ------------------------------------------------------------------ //
-
 void gpu_alloc(FishSoA* d, GridData* g)
 {
     size_t fsz = g_num_fish * sizeof(float);
@@ -146,7 +140,7 @@ void gpu_alloc(FishSoA* d, GridData* g)
     cudaMalloc(&d->y,    fsz);
     cudaMalloc(&d->vx,   fsz);
     cudaMalloc(&d->vy,   fsz);
-    cudaMalloc(&d->type, isz);  // tablica rodzajów
+    cudaMalloc(&d->type, isz);
 
     cudaMalloc(&g->cell_ids,   isz);
     cudaMalloc(&g->fish_ids,   isz);
@@ -182,30 +176,26 @@ void gpu_download(const FishSoA* d, FishSoA* h)
     cudaMemcpy(h->y,  d->y,  fsz, cudaMemcpyDeviceToHost);
     cudaMemcpy(h->vx, d->vx, fsz, cudaMemcpyDeviceToHost);
     cudaMemcpy(h->vy, d->vy, fsz, cudaMemcpyDeviceToHost);
-    // type się nie zmienia — nie pobieramy
 }
 
+// Wykonuje jeden krok symulacji: buduje siatkę, sortuje, uruchamia kernel boids.
 void gpu_step(FishSoA* d, GridData* g, const SimParams* params)
 {
     int threads = 256;
     int blocks  = (g_num_fish + threads - 1) / threads;
 
-    // przypisujemy ryby do komórek
     assign_cells_kernel<<<blocks, threads>>>(
         d->x, d->y, g_num_fish, g->cell_ids, g->fish_ids);
 
-    // sortujemy pary (cell_id, fish_id) po cell_id przez thrust
     thrust::device_ptr<int> d_cells(g->cell_ids);
     thrust::device_ptr<int> d_fish(g->fish_ids);
     thrust::sort_by_key(d_cells, d_cells + g_num_fish, d_fish);
 
-    // resetujemy cell_start/end i budujemy tablice startów
     cudaMemset(g->cell_start, -1, NUM_CELLS * sizeof(int));
     cudaMemset(g->cell_end,    0, NUM_CELLS * sizeof(int));
     build_cell_starts_kernel<<<blocks, threads>>>(
         g->cell_ids, g_num_fish, g->cell_start, g->cell_end);
 
-    // główna symulacja — przekazujemy parametry każdego rodzaju osobno
     boids_kernel<<<blocks, threads>>>(
         d->x, d->y, d->vx, d->vy, d->type, g_num_fish,
         g->fish_ids, g->cell_start, g->cell_end,

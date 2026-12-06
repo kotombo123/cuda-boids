@@ -4,14 +4,12 @@
 #include <chrono>
 #include <cstdio>
 
-// kolory poszczególnych rodzajów ryb (R, G, B)
 static const float TYPE_COLORS[NUM_FISH_TYPES][3] = {
-    {1.0f, 0.45f, 0.0f},   // typ 0 — pomarańczowe (małe, szybkie)
-    {0.2f,  0.6f, 1.0f},   // typ 1 — niebieskie  (średnie)
-    {0.1f,  0.9f, 0.3f},   // typ 2 — zielone     (duże, wolne)
+    {1.0f, 0.45f, 0.0f},
+    {0.2f,  0.6f, 1.0f},
+    {0.1f,  0.9f, 0.3f},
 };
 
-// rozmiary strzałek — większa ryba = większa strzałka
 static const float TYPE_LEN[NUM_FISH_TYPES]   = { 4.0f, 6.0f, 9.0f };
 static const float TYPE_WIDTH[NUM_FISH_TYPES] = { 1.8f, 2.5f, 3.5f };
 
@@ -22,7 +20,7 @@ static float      g_fps           = 0.0f;
 static int        g_frames        = 0;
 static auto       g_t0            = std::chrono::steady_clock::now();
 
-// rysuje trójkąt w pozycji (x,y) skierowany wzdłuż (vx,vy)
+// Rysuje trójkąt reprezentujący rybę, skierowany wzdłuż jej prędkości.
 static void draw_arrow(float x, float y, float vx, float vy, int t)
 {
     float angle = atan2f(vy, vx);
@@ -68,7 +66,6 @@ void render_frame(const FishSoA* h)
 
     glutSwapBuffers();
 
-    // pomiar FPS
     g_frames++;
     auto  now     = std::chrono::steady_clock::now();
     float elapsed = std::chrono::duration<float>(now - g_t0).count();
@@ -96,28 +93,16 @@ static void key_cb(unsigned char key, int, int)
     int t = g_selected_type ? *g_selected_type : 0;
 
     switch (key) {
-        // pauza globalna
-        case ' ':
-            if (g_paused) *g_paused = !(*g_paused);
-            break;
-
-        // wybór edytowanego rodzaju ryb
+        case ' ': if (g_paused) *g_paused = !(*g_paused); break;
         case '1': if (g_selected_type) *g_selected_type = 0; break;
         case '2': if (g_selected_type) *g_selected_type = 1; break;
         case '3': if (g_selected_type) *g_selected_type = 2; break;
-
-        // separationWeight
         case 's': if (g_params) g_params[t].separationWeight -= 0.1f; break;
         case 'S': if (g_params) g_params[t].separationWeight += 0.1f; break;
-
-        // alignmentWeight
         case 'a': if (g_params) g_params[t].alignmentWeight -= 0.1f; break;
         case 'A': if (g_params) g_params[t].alignmentWeight += 0.1f; break;
-
-        // cohesionWeight
         case 'c': if (g_params) g_params[t].cohesionWeight -= 0.1f; break;
         case 'C': if (g_params) g_params[t].cohesionWeight += 0.1f; break;
-
         case 'q': exit(0);
     }
 }
