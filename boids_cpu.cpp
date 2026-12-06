@@ -1,23 +1,31 @@
 #include "boids_cpu.h"
 #include <cmath>
 #include <cstring>
+#include <vector>
 
-void cpu_step(FishSoA* f, const SimParams& p)
+// sekwencyjna wersja CPU O(N^2) — te same reguły co GPU
+// ryby grupują się TYLKO z własnym rodzajem
+void cpu_step(FishSoA* f, const SimParams* params)
 {
-    // tymczasowe tablice - nie mutujemy in-place (inaczej wyniki różniłyby się od GPU)
-    static float nx[NUM_FISH], ny[NUM_FISH], nvx[NUM_FISH], nvy[NUM_FISH];
+    int n = g_num_fish;
+    std::vector<float> nx(n), ny(n), nvx(n), nvy(n);
 
-    for (int i = 0; i < NUM_FISH; i++) {
+    for (int i = 0; i < n; i++) {
         float px = f->x[i], py = f->y[i];
         float pvx = f->vx[i], pvy = f->vy[i];
+        int   ti  = f->type[i];
+        const SimParams& p = params[ti];
 
         float sep_fx = 0, sep_fy = 0;
         float ali_vx = 0, ali_vy = 0;
         float coh_cx = 0, coh_cy = 0;
         int   sep_n = 0,  ali_n = 0,  coh_n = 0;
 
-        for (int j = 0; j < NUM_FISH; j++) {
+        for (int j = 0; j < n; j++) {
             if (j == i) continue;
+            // pomijamy ryby innego rodzaju
+            if (f->type[j] != ti) continue;
+
             float dx = f->x[j] - px;
             float dy = f->y[j] - py;
             float d2 = dx * dx + dy * dy;
@@ -64,8 +72,8 @@ void cpu_step(FishSoA* f, const SimParams& p)
         nvy[i] = pvy;
     }
 
-    memcpy(f->x,  nx,  NUM_FISH * sizeof(float));
-    memcpy(f->y,  ny,  NUM_FISH * sizeof(float));
-    memcpy(f->vx, nvx, NUM_FISH * sizeof(float));
-    memcpy(f->vy, nvy, NUM_FISH * sizeof(float));
+    memcpy(f->x,  nx.data(),  n * sizeof(float));
+    memcpy(f->y,  ny.data(),  n * sizeof(float));
+    memcpy(f->vx, nvx.data(), n * sizeof(float));
+    memcpy(f->vy, nvy.data(), n * sizeof(float));
 }
