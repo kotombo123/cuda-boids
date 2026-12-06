@@ -9,23 +9,14 @@ set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_ARCHITECTURES 61)
 
 # ----------------------------------------------------------------
-# FreeGLUT - pobierany automatycznie przy pierwszym cmake
-# nie trzeba instalować niczego na serwerze
+# FreeGLUT - źródła wgrane lokalnie w libs/freeglut
+# nie wymaga internetu ani instalacji na serwerze
 # ----------------------------------------------------------------
-include(FetchContent)
-
-FetchContent_Declare(
-    freeglut
-    GIT_REPOSITORY https://github.com/freeglut/freeglut.git
-    GIT_TAG        v3.4.0
-    GIT_SHALLOW    TRUE
-)
-
-set(FREEGLUT_BUILD_DEMOS   OFF CACHE BOOL "" FORCE)
+set(FREEGLUT_BUILD_DEMOS      OFF CACHE BOOL "" FORCE)
 set(FREEGLUT_BUILD_STATIC_LIBS ON  CACHE BOOL "" FORCE)
 set(FREEGLUT_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-FetchContent_MakeAvailable(freeglut)
+add_subdirectory(libs/freeglut)
 
 find_package(OpenGL REQUIRED)
 
