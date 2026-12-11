@@ -23,7 +23,7 @@ static SimParams g_params[NUM_FISH_TYPES] = {
     // typ 1 — średnie: zrównoważone zachowanie
     { 25.0f, 50.0f,  75.0f, 1.5f, 1.0f, 1.0f, 4.0f, 0.10f },
     // typ 2 — duże/wolne: luźne formacje, większe promienie
-    { 35.0f, 70.0f, 100.0f, 1.0f, 0.8f, 1.2f, 2.5f, 0.07f },
+    { 35.0f, 70.0f, 100.0f, 1.4f, 0.8f, 0.4f, 2.5f, 0.07f },
 };
 
 static bool g_paused        = false;
@@ -83,6 +83,13 @@ int main(int argc, char** argv)
     init_fish();
 
     gpu_alloc(&d_fish, &d_grid);
+    {
+        cudaError_t err = cudaGetLastError();
+        if (err != cudaSuccess) {
+            fprintf(stderr, "CUDA alloc error: %s\n", cudaGetErrorString(err));
+            return 1;
+        }
+    }
     gpu_upload(&h_fish, &d_fish);
 
     {
